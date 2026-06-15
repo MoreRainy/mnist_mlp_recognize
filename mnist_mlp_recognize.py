@@ -64,6 +64,30 @@ def save_image_folders(data_root: str, train_dataset, test_dataset, samples_per_
     export_split("test", test_dataset)
 
 
+def save_test_preview(data_root: str, test_dataset, count: int = 25):
+    preview_dir = os.path.join(data_root, "test_preview")
+    os.makedirs(preview_dir, exist_ok=True)
+
+    images = []
+    labels = []
+    for idx in range(min(count, len(test_dataset))):
+        image, label = test_dataset[idx]
+        images.append(image)
+        labels.append(label)
+
+    grid = utils.make_grid(torch.stack(images), nrow=5, padding=2, normalize=True)
+    plt.figure(figsize=(8, 8))
+    plt.imshow(grid.permute(1, 2, 0).cpu())
+    plt.axis("off")
+    plt.title("MNIST Test Preview")
+    plt.tight_layout()
+    plt.savefig(os.path.join(preview_dir, "test_preview.png"), dpi=200)
+    plt.close()
+
+    with open(os.path.join(preview_dir, "labels.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(map(str, labels)))
+
+
 def set_seed(seed: int):
     random.seed(seed)
     torch.manual_seed(seed)
@@ -148,6 +172,7 @@ def main():
 
     train_loader, val_loader, test_loader = get_dataloaders(cfg)
     save_image_folders("img", train_loader.dataset.dataset, test_loader.dataset)
+    save_test_preview("img", test_loader.dataset)
     model = MLP().to(cfg.device)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(model.parameters(), lr=cfg.lr, momentum=cfg.momentum)
